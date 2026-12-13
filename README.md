@@ -22,7 +22,7 @@ flowchart LR
 |---|---|---|---|
 | **kubenotes** | Go + Templ + HTMX app: shared notes on Kubernetes resources and a live cluster map. Read-only RBAC, SQLite on a PVC, app login with a Traefik rate limit on `/login` | [barisMarathon/kubenotes](https://github.com/barisMarathon/kubenotes) | https://kubenotes.devopsdelisi.fun |
 | **catjob** | Node.js app with a frontend/backend split, Postgres StatefulSet and a nightly `pg_dump` CronJob | private repo | https://catjob.devopsdelisi.fun |
-| **hello** | Static page on unprivileged nginx, the CI/CD smoke test | [barisMarathon/devops-marathon-hello](https://github.com/barisMarathon/devops-marathon-hello) | https://blog.devopsdelisi.fun |
+| **hello** | TapBank, a pocket bank PWA for board game night: three small Go services (gateway, players, bank) with NFC card tapping | [barisMarathon/devops-marathon-hello](https://github.com/barisMarathon/devops-marathon-hello) | https://blog.devopsdelisi.fun |
 
 Platform components:
 

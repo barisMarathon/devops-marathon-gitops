@@ -14,18 +14,23 @@ spec:
       labels:
         app: hello
     spec:
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: nginx
+        - name: hello
           image: ghcr.io/barismarathon/devops-marathon-hello
+          command: ["/app/gateway"]
           ports:
             - containerPort: 8080
               name: http
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
           resources:
@@ -36,5 +41,5 @@ spec:
               memory: 64Mi
           readinessProbe:
             httpGet:
-              path: /
+              path: /healthz
               port: http
