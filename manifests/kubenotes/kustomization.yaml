@@ -11,4 +11,4 @@ resources:
 # newTag is bumped by CI in barisMarathon/kubenotes on every push to main
 images:
   - name: ghcr.io/barismarathon/kubenotes
-    newTag: sha-e20d32f
+    newTag: sha-d2a6fd0
