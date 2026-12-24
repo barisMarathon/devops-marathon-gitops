@@ -4,7 +4,7 @@ resources:
   - deployment.yaml
   - service.yaml
   - ingress.yaml
-# newTag is bumped by CI in barisMarathon/portfolio on every push to main
+# newTag is bumped by CI in barisMarathon/barisMarathon-web on every push to main
 images:
-  - name: ghcr.io/barismarathon/portfolio
+  - name: ghcr.io/barismarathon/barismarathon-web
     newTag: latest
