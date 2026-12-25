@@ -7,4 +7,4 @@ resources:
 # newTag is bumped by CI in barisMarathon/barisMarathon-web on every push to main
 images:
   - name: ghcr.io/barismarathon/barismarathon-web
-    newTag: sha-41c0de4
+    newTag: sha-5591049
