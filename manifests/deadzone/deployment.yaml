@@ -1,0 +1,62 @@
+# Game server: one pod is one match, always on. Players talk to it over UDP.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deadzone-server
+  labels:
+    app: deadzone-server
+spec:
+  replicas: 1
+  # The new pod can't bind the node's port while the old one runs. Whoever plays is disconnected.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: deadzone-server
+  template:
+    metadata:
+      labels:
+        app: deadzone-server
+    spec:
+      imagePullSecrets:
+        - name: ghcr-pull
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: server
+          image: ghcr.io/barismarathon/deadzone-server
+          args: ["--map=hangar"]
+          # Straight onto the node, as Traefik does: no Service in between, real player addresses.
+          # No probes: it speaks only UDP, and it exits by itself when it can't open its port or map.
+          ports:
+            - name: game
+              containerPort: 7777
+              hostPort: 7777
+              protocol: UDP
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          # A tick is due every 7.8 ms. The request is the pod's weight when the CPU gets busy;
+          # no CPU limit, because throttling would stop it in the middle of a tick.
+          resources:
+            requests:
+              cpu: 500m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi

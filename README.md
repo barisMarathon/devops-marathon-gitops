@@ -24,6 +24,7 @@ flowchart LR
 | **catjob** | Node.js app with a frontend/backend split, Postgres StatefulSet and a nightly `pg_dump` CronJob | private repo | https://catjob.devopsdelisi.fun |
 | **hello** | TapBank, a pocket bank PWA for board game night: three small Go services (gateway, players, bank) with NFC card tapping | [barisMarathon/devops-marathon-hello](https://github.com/barisMarathon/devops-marathon-hello) | https://blog.devopsdelisi.fun |
 | **portfolio** | My portfolio: a static page with a WebGL marathon, embedded in a small Go server | [barisMarathon/barisMarathon-web](https://github.com/barisMarathon/barisMarathon-web) | https://baris.devopsdelisi.fun |
+| **deadzone** | Dedicated server of a multiplayer shooter in the making: Godot, headless, 128 ticks a second over UDP | private repo | in development, UDP only |
 
 Platform components:
 
@@ -33,7 +34,7 @@ Platform components:
 | cert-manager | Helm chart v1.21.3 | 0 |
 | ClusterIssuers | Let's Encrypt staging + prod, DNS-01 via Cloudflare | 1 |
 | Traefik config | k3s-bundled Traefik: wildcard `*.devopsdelisi.fun` cert as default TLS, HTTP→HTTPS redirect, hostPort binding | 2 |
-| Apps | kubenotes, catjob, hello, portfolio | 3 |
+| Apps | kubenotes, catjob, hello, portfolio, deadzone | 3 |
 
 ## Layout
 
@@ -53,6 +54,9 @@ manifests/<component>/    kustomize bases; CI only ever edits newTag in kustomiz
 3. Argo CD picks up the commit and syncs with `prune` + `selfHeal`.
 4. Rollback = `git revert` of the bump commit.
 
+The game server is the exception: only a version tag in its repo deploys it, as `:v<version>`. Players
+have the game installed, and server and game must be the same version.
+
 PRs in app repos only build; nothing is deployed until merge. Forked PRs never see the deploy key.
 
 ## Design notes
@@ -67,7 +71,7 @@ PRs in app repos only build; nothing is deployed until merge. Forked PRs never s
 - **Least privilege.** Apps run non-root with read-only root filesystems and dropped
   capabilities; kubenotes' ClusterRole is `get/list/watch` only.
 - **Private by default.** SSH, the Kubernetes API and the Argo CD UI are reachable only over
-  Tailscale; only 80/443 are public.
+  Tailscale; only 80/443 and the game server's 7777/udp are public.
 
 ## Bootstrap (once per cluster)
 
