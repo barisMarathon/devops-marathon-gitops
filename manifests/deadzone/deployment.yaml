@@ -1,4 +1,4 @@
-# Game server: one pod is one match, always on, a round on each map in turn. Players talk to it over UDP.
+# Game server: one pod is one match, always on, the players vote on map and mode after each round. Players talk to it over UDP.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -31,7 +31,7 @@ spec:
       containers:
         - name: server
           image: ghcr.io/barismarathon/deadzone-server
-          args: ["--map=hangar,depot,terminal"]
+          args: ["--map=hangar,depot,terminal", "--mode=tdm,gun"]
           # Straight onto the node, as Traefik does: no Service in between, real player addresses.
           # No probes: it speaks only UDP, and it exits by itself when it can't open its port or map.
           ports:
