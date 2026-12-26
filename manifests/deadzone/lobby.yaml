@@ -1,0 +1,139 @@
+# The lobby: brings players together over HTTPS and takes a server of the fleet for them. It keeps everything in memory,
+# and the games tell it again every second, so one replica that is started anew is enough. A second one would not know
+# the lobbies of the first.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: deadzone-lobby
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deadzone-lobby
+rules:
+  - apiGroups: ["agones.dev"]
+    resources: ["gameservers"]
+    verbs: ["list"]
+  - apiGroups: ["allocation.agones.dev"]
+    resources: ["gameserverallocations"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: deadzone-lobby
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: deadzone-lobby
+subjects:
+  - kind: ServiceAccount
+    name: deadzone-lobby
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: deadzone-lobby
+  labels:
+    app: deadzone-lobby
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: deadzone-lobby
+  template:
+    metadata:
+      labels:
+        app: deadzone-lobby
+    spec:
+      serviceAccountName: deadzone-lobby
+      imagePullSecrets:
+        - name: ghcr-pull
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: lobby
+          image: ghcr.io/barismarathon/deadzone-lobby
+          env:
+            - name: FLEET
+              value: deadzone
+            # What players call the servers by; Agones only knows the node's own address
+            - name: GAME_ADDRESS
+              value: deadzone.devopsdelisi.fun
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: deadzone-lobby
+spec:
+  selector:
+    app: deadzone-lobby
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# A game asks once a second while its player is in a lobby. Ten friends behind one address are fine.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: lobby-ratelimit
+spec:
+  rateLimit:
+    average: 20
+    period: 1s
+    burst: 40
+---
+# Public. No tls.secretName needed: Traefik serves the default wildcard certificate.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: deadzone-lobby
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.middlewares: deadzone-lobby-ratelimit@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: deadzone.devopsdelisi.fun
+      http:
+        paths:
+          - path: /v1
+            pathType: Prefix
+            backend:
+              service:
+                name: deadzone-lobby
+                port:
+                  name: http

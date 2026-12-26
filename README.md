@@ -24,7 +24,7 @@ flowchart LR
 | **catjob** | Node.js app with a frontend/backend split, Postgres StatefulSet and a nightly `pg_dump` CronJob | private repo | https://catjob.devopsdelisi.fun |
 | **hello** | TapBank, a pocket bank PWA for board game night: three small Go services (gateway, players, bank) with NFC card tapping | [barisMarathon/devops-marathon-hello](https://github.com/barisMarathon/devops-marathon-hello) | https://blog.devopsdelisi.fun |
 | **portfolio** | My portfolio: a static page with a WebGL marathon, embedded in a small Go server | [barisMarathon/barisMarathon-web](https://github.com/barisMarathon/barisMarathon-web) | https://baris.devopsdelisi.fun |
-| **deadzone** | Dedicated server of a multiplayer shooter in the making: Godot, headless, 128 ticks a second over UDP | private repo | in development, UDP only |
+| **deadzone** | A multiplayer shooter in the making: Agones gives every match a game server of its own (Godot, headless, 128 ticks a second over UDP), and a small Go service, the lobby, brings the players together | private repo | in development, no web page |
 
 Platform components:
 
@@ -55,8 +55,9 @@ manifests/<component>/    kustomize bases; CI only ever edits newTag in kustomiz
 3. Argo CD picks up the commit and syncs with `prune` + `selfHeal`.
 4. Rollback = `git revert` of the bump commit.
 
-The game server is the exception: only a version tag in its repo deploys it, as `:v<version>`. Players
-have the game installed, and server and game must be the same version.
+The game is the exception: only a version tag in its repo deploys its server and its lobby, as `:v<version>`.
+Players have the game installed, and server and game must be the same version. Agones replaces the servers that
+stand ready and leaves those with a match on them alone until their players have gone.
 
 PRs in app repos only build; nothing is deployed until merge. Forked PRs never see the deploy key.
 

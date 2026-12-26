@@ -1,8 +1,14 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - deployment.yaml
+  - fleet.yaml
+  - lobby.yaml
+# Kustomize looks for images in the kinds it knows; a Fleet has its own place for them
+configurations:
+  - kustomizeconfig.yaml
 # newTag is bumped by CI in barisMarathon/deadzone when a version is tagged there
 images:
   - name: ghcr.io/barismarathon/deadzone-server
+    newTag: v0.10.0
+  - name: ghcr.io/barismarathon/deadzone-lobby
     newTag: v0.10.0

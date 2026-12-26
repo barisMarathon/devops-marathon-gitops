@@ -1,0 +1,84 @@
+# Game servers: one pod is one match, on a port of its own. One stands ready at any time; the lobby takes it for the next
+# match, and when all players are gone it asks to be deleted. A new version only replaces servers nobody plays on.
+# The number of replicas is the autoscaler's business, so it is not written here.
+apiVersion: agones.dev/v1
+kind: Fleet
+metadata:
+  name: deadzone
+spec:
+  template:
+    spec:
+      container: server
+      ports:
+        - name: game
+          portPolicy: Dynamic
+          containerPort: 7777
+          protocol: UDP
+      health:
+        initialDelaySeconds: 20
+        periodSeconds: 5
+        failureThreshold: 3
+      # Who plays, by the ID on their ticket. The server fills it in, the lobby reads it.
+      lists:
+        players:
+          capacity: 10
+          values: []
+      sdkServer:
+        logLevel: Error
+      template:
+        metadata:
+          labels:
+            app: deadzone-server
+        spec:
+          imagePullSecrets:
+            - name: ghcr-pull
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: server
+              image: ghcr.io/barismarathon/deadzone-server
+              args: ["--map=hangar,depot,terminal", "--mode=tdm,gun"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              # A tick is due every 7.8 ms. The request is the pod's weight when the CPU gets busy;
+              # no CPU limit, because throttling would stop it in the middle of a tick.
+              resources:
+                requests:
+                  cpu: 500m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir:
+                medium: Memory
+                sizeLimit: 64Mi
+---
+apiVersion: autoscaling.agones.dev/v1
+kind: FleetAutoscaler
+metadata:
+  name: deadzone
+spec:
+  fleetName: deadzone
+  policy:
+    type: Buffer
+    buffer:
+      bufferSize: 1
+      minReplicas: 1
+      maxReplicas: 6
+  # How soon the next server follows one that was taken
+  sync:
+    type: FixedInterval
+    fixedInterval:
+      seconds: 2
