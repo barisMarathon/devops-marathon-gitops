@@ -9,6 +9,6 @@ configurations:
 # newTag is bumped by CI in barisMarathon/deadzone when a version is tagged there
 images:
   - name: ghcr.io/barismarathon/deadzone-server
-    newTag: v0.10.0
+    newTag: v1.0.0
   - name: ghcr.io/barismarathon/deadzone-lobby
-    newTag: v0.10.0
+    newTag: v1.0.0
