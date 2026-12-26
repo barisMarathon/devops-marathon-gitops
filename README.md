@@ -33,6 +33,7 @@ Platform components:
 | Argo CD | Self-managed from upstream `install.yaml` v3.5.6, trimmed with kustomize (no Dex, notifications, ApplicationSet) | -1 |
 | cert-manager | Helm chart v1.21.3 | 0 |
 | ClusterIssuers | Let's Encrypt staging + prod, DNS-01 via Cloudflare | 1 |
+| Agones | Helm chart 1.63.0: starts, watches and hands out game servers. Its webhook certificate comes from cert-manager, so that the chart renders the same every time | 1 |
 | Traefik config | k3s-bundled Traefik: wildcard `*.devopsdelisi.fun` cert as default TLS, HTTP→HTTPS redirect, hostPort binding | 2 |
 | Apps | kubenotes, catjob, hello, portfolio, deadzone | 3 |
 

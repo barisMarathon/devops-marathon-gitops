@@ -1,0 +1,102 @@
+# Agones starts, watches and hands out the game servers of deadzone. Here only its controller and its webhooks run; the
+# servers themselves are in manifests/deadzone.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: agones
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  source:
+    repoURL: https://agones.dev/chart/stable
+    chart: agones
+    targetRevision: 1.63.0
+    helm:
+      valuesObject:
+        gameservers:
+          namespaces: [deadzone]
+          # One port for each server. Open in the firewall: public_udp_ports in devops-marathon-infra
+          minPort: 7000
+          maxPort: 7019
+        agones:
+          crds:
+            cleanupOnDelete: false
+          metrics:
+            prometheusServiceDiscovery: false
+          image:
+            sdk:
+              cpuRequest: 10m
+              memoryRequest: 32Mi
+          # Not needed: the lobby asks the Kubernetes API, and there is only this one region
+          allocator:
+            install: false
+          ping:
+            install: false
+          controller:
+            replicas: 1
+            persistentLogs: false
+            resources:
+              requests:
+                cpu: 20m
+                memory: 64Mi
+            # By default the chart makes new certificates whenever it is rendered, which Argo CD would sync for ever.
+            # cert-manager makes one instead (extraObjects) and hands its CA to the webhooks.
+            generateTLS: false
+            disableSecret: true
+            customCertSecretPath: &files
+              - key: tls.crt
+                path: server.crt
+              - key: tls.key
+                path: server.key
+            allocationApiService: &ca
+              disableCaBundle: true
+              annotations:
+                cert-manager.io/inject-ca-from: agones-system/agones-cert
+            validatingWebhook: *ca
+            mutatingWebhook: *ca
+          extensions:
+            replicas: 1
+            persistentLogs: false
+            resources:
+              requests:
+                cpu: 20m
+                memory: 64Mi
+            generateTLS: false
+            disableSecret: true
+            customCertSecretPath: *files
+            allocationApiService: *ca
+            validatingWebhook: *ca
+            mutatingWebhook: *ca
+          extraObjects:
+            - apiVersion: cert-manager.io/v1
+              kind: Issuer
+              metadata:
+                name: agones-selfsigned
+                namespace: agones-system
+              spec:
+                selfSigned: {}
+            - apiVersion: cert-manager.io/v1
+              kind: Certificate
+              metadata:
+                name: agones-cert
+                namespace: agones-system
+              spec:
+                secretName: agones-cert
+                # As long as the chart's own: a change would keep players from new matches until the pods have read it
+                duration: 87600h
+                dnsNames:
+                  - agones-controller-service.agones-system.svc
+                issuerRef:
+                  name: agones-selfsigned
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: agones-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
