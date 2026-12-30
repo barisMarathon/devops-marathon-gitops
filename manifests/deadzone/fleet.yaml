@@ -42,7 +42,7 @@ spec:
           containers:
             - name: server
               image: ghcr.io/barismarathon/deadzone-server
-              args: ["--map=hangar,depot,terminal", "--mode=tdm,gun"]
+              args: ["--map=hangar,depot,terminal", "--mode=tdm,ffa,gun"]
               securityContext:
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
